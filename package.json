@@ -1,0 +1,24 @@
+{
+  "name": "anystamp-website",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The anystamp.org website: anystamp's verifier, running in the browser.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "pretest": "node scripts/build.mjs",
+    "test": "node --test",
+    "serve": "node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "anystamp": "0.1.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sellatapp/anystamp.org.git"
+  }
+}

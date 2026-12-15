@@ -14,6 +14,8 @@
   --fail-bg: #fbeceb;
   --warn: #8a5a00;
   --warn-bg: #fdf3dc;
+  --info: #1d4ed8;
+  --info-bg: #e8eefc;
   --radius: 10px;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -35,6 +37,8 @@
     --fail-bg: #33191a;
     --warn: #f2c063;
     --warn-bg: #2f2512;
+    --info: #9db4ff;
+    --info-bg: #182240;
   }
 }
 
@@ -231,6 +235,22 @@ main > section p {
   font-size: 0.9rem;
 }
 
+.formats {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+  font-size: 0.9rem;
+}
+
+.formats code {
+  padding: 0.05rem 0.4rem;
+  border-radius: 5px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .chosen {
   margin-top: auto;
   padding-top: 0.75rem;
@@ -291,9 +311,35 @@ main > section p {
   margin-top: 1.25rem;
 }
 
-.submit p {
+.status {
   margin: 0;
-  color: var(--muted);
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--radius);
+  font-weight: 550;
+}
+
+.status:empty {
+  display: none;
+}
+
+.status[data-kind="info"] {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.status[data-kind="ok"] {
+  background: var(--pass-bg);
+  color: var(--pass);
+}
+
+.status[data-kind="warn"] {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.status[data-kind="error"] {
+  background: var(--fail-bg);
+  color: var(--fail);
 }
 
 button {
@@ -341,6 +387,12 @@ main > section.result {
 .verdict.verified {
   background: var(--pass-bg);
   color: var(--pass);
+}
+
+.verdict.incomplete,
+.verdict.waiting {
+  background: var(--info-bg);
+  color: var(--info);
 }
 
 .verdict.failed {
@@ -395,10 +447,13 @@ main > section.result {
   color: var(--fail);
 }
 
-.checks .untrusted .mark,
+.checks .untrusted .mark {
+  color: var(--warn);
+}
+
 .checks .unavailable .mark,
 .checks .unsupported .mark {
-  color: var(--warn);
+  color: var(--info);
 }
 
 .checks .name {

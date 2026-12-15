@@ -4,6 +4,7 @@ import { test } from 'node:test';
 
 import {
   addedRoots,
+  arrange,
   bundledRoots,
   check,
   conclusion,
@@ -11,6 +12,7 @@ import {
   RootError,
   textReport,
   UnknownProofError,
+  waitingForBitcoin,
 } from '../dist/check.mjs';
 
 const read = (path) => new Uint8Array(readFileSync(new URL(path, import.meta.url)));
@@ -82,6 +84,29 @@ test('without the network an OpenTimestamps proof is incomplete, never verified'
   assert.equal(result.verdict, 'incomplete');
   const pending = await check({ file: otsSample, proof: read('fixtures/ots/sample-pending.ots'), roots, euSnapshot, fetchImpl: bitcoinStub() });
   assert.equal(pending.verdict, 'incomplete');
+});
+
+test('a proof still waiting for Bitcoin is explained in plain words', async () => {
+  const result = await check({ file: otsSample, proof: read('fixtures/ots/sample-pending.ots'), roots, euSnapshot, fetchImpl: null });
+  assert.equal(result.verdict, 'incomplete');
+  assert.equal(waitingForBitcoin(result), true);
+  assert.match(conclusion(result), /^NOT VERIFIED YET — the proof matches the file, but it is still waiting for Bitcoin\./);
+  assert.match(conclusion(result), /Nothing failed\.$/);
+});
+
+test('a confirmed proof checked offline is not described as waiting', async () => {
+  const result = await check({ file: otsSample, proof: read('fixtures/ots/sample.ots'), roots, euSnapshot, fetchImpl: null });
+  assert.equal(result.verdict, 'incomplete');
+  assert.equal(waitingForBitcoin(result), false);
+});
+
+test('files given the other way round are put back in their places', () => {
+  const proof = read('fixtures/ots/sample.ots');
+  assert.deepEqual(arrange(proof, otsSample), { file: otsSample, proof, swapped: true });
+  assert.deepEqual(arrange(otsSample, proof), { file: otsSample, proof, swapped: false });
+  assert.equal(arrange(sample, sample).swapped, false);
+  const token = read('fixtures/rfc3161/digicert.tsr');
+  assert.equal(arrange(token, token).swapped, false);
 });
 
 test('a file that is not a proof is refused', async () => {

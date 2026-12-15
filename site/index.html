@@ -36,14 +36,18 @@
         <label class="drop" id="file-drop">
           <span class="step">1</span>
           <span class="drop-title">Your file</span>
-          <span class="drop-hint">Any file. It is read on this device, never uploaded.</span>
-          <span class="chosen" id="file-chosen">Choose or drop a file</span>
+          <span class="drop-hint">The original you protected — a photo, a PDF, a contract, anything — exactly as it was. Any format. It never leaves your computer.</span>
+          <span class="chosen" id="file-chosen">Choose or drop your file</span>
           <input type="file" id="file" class="sr-only">
         </label>
         <label class="drop" id="proof-drop">
           <span class="step">2</span>
           <span class="drop-title">Its proof</span>
-          <span class="drop-hint">An RFC 3161 time-stamp (.tsr, .tst) or an OpenTimestamps proof (.ots).</span>
+          <span class="drop-hint">The small file you got when you time-stamped it. It usually has your file's name with one of these endings:</span>
+          <span class="formats">
+            <span><code>.ots</code> OpenTimestamps</span>
+            <span><code>.tsr</code> <code>.tst</code> time-stamp (RFC 3161)</span>
+          </span>
           <span class="chosen" id="proof-chosen">Choose or drop the proof</span>
           <input type="file" id="proof" class="sr-only">
         </label>
@@ -65,7 +69,7 @@
 
       <div class="submit">
         <button type="submit" id="check">Check</button>
-        <p id="status" role="status"></p>
+        <p id="status" class="status" role="status"></p>
       </div>
     </form>
 

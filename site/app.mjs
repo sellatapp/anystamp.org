@@ -2,6 +2,7 @@
 
 import {
   addedRoots,
+  arrange,
   bundledRoots,
   check,
   conclusion,
@@ -12,6 +13,7 @@ import {
   RootError,
   textReport,
   UnknownProofError,
+  waitingForBitcoin,
 } from './check.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -65,9 +67,14 @@ function size(bytes) {
   return `${unit === 0 ? value : value.toFixed(1)} ${units[unit]}`;
 }
 
-function say(text) {
-  $('status').textContent = text;
+/** One message under the button; its kind sets its colour: info, ok, warn or error. */
+function say(text, kind = 'info') {
+  const status = $('status');
+  status.textContent = text;
+  status.dataset.kind = kind;
 }
+
+const KIND = { verified: 'ok', failed: 'error', untrusted: 'warn', incomplete: 'info' };
 
 function showChosen(input, chosen, empty) {
   const file = input.files[0];
@@ -81,7 +88,8 @@ function picker(inputId, dropId, chosenId) {
   const drop = $(dropId);
   const chosen = $(chosenId);
   const empty = chosen.textContent;
-  input.addEventListener('change', () => showChosen(input, chosen, empty));
+  const refresh = () => showChosen(input, chosen, empty);
+  input.addEventListener('change', refresh);
   drop.addEventListener('dragover', (event) => {
     event.preventDefault();
     drop.classList.add('over');
@@ -92,18 +100,18 @@ function picker(inputId, dropId, chosenId) {
     drop.classList.remove('over');
     if (event.dataTransfer.files.length === 0) return;
     input.files = event.dataTransfer.files;
-    showChosen(input, chosen, empty);
+    refresh();
   });
-  return input;
+  return { input, refresh };
 }
 
-const fileInput = picker('file', 'file-drop', 'file-chosen');
-const proofInput = picker('proof', 'proof-drop', 'proof-chosen');
+const filePicker = picker('file', 'file-drop', 'file-chosen');
+const proofPicker = picker('proof', 'proof-drop', 'proof-chosen');
 let last = null;
 
 function show(result, names) {
   const [title, ...rest] = conclusion(result).split(' — ');
-  $('verdict').className = `verdict ${result.verdict}`;
+  $('verdict').className = `verdict ${waitingForBitcoin(result) ? 'waiting' : result.verdict}`;
   $('verdict-title').textContent = title;
   $('verdict-text').textContent = rest.join(' — ');
   const list = $('checks');
@@ -142,10 +150,10 @@ async function bytesOf(file, what) {
 
 $('verifier').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const file = fileInput.files[0];
-  const proof = proofInput.files[0];
+  let file = filePicker.input.files[0];
+  let proof = proofPicker.input.files[0];
   if (!file || !proof) {
-    say(file ? 'Choose the proof as well.' : 'Choose your file and its proof.');
+    say(file ? 'Now put the proof in box 2.' : proof ? 'Now put your file in box 1.' : 'Put your file in box 1 and its proof in box 2.', 'warn');
     return;
   }
   const button = $('check');
@@ -156,19 +164,36 @@ $('verifier').addEventListener('submit', async (event) => {
     const loaded = await loadTrust();
     const extra = [];
     for (const root of $('roots').files) extra.push(...addedRoots(await bytesOf(root, root.name), root.name));
+    const placed = arrange(await bytesOf(file, 'the file'), await bytesOf(proof, 'the proof'));
+    if (placed.swapped) {
+      const files = filePicker.input.files;
+      filePicker.input.files = proofPicker.input.files;
+      proofPicker.input.files = files;
+      filePicker.refresh();
+      proofPicker.refresh();
+      [file, proof] = [proof, file];
+    }
     const result = await check({
-      file: await bytesOf(file, 'the file'),
-      proof: await bytesOf(proof, 'the proof'),
+      file: placed.file,
+      proof: placed.proof,
       roots: [...loaded.roots, ...extra],
       euSnapshot: loaded.eu,
       fetchImpl: $('network').checked ? (url, init) => fetch(url, init) : null,
     });
     const names = { file: file.name, proof: proof.name, version: loaded.build.anystamp.version };
     last = { result, names };
-    say(`Result: ${show(result, names)}.`);
+    const title = show(result, names);
+    const kind = waitingForBitcoin(result) ? 'info' : KIND[result.verdict];
+    say(`${placed.swapped ? 'The two files were the other way round, so they have been swapped. ' : ''}Result: ${title}.`, kind);
   } catch (error) {
     last = null;
-    say(error instanceof UnknownProofError || error instanceof RootError ? `${error.message}.` : `Could not check: ${error.message}`);
+    if (error instanceof UnknownProofError) {
+      say('Neither file is a proof. Box 2 takes the proof: a file ending in .ots, .tsr or .tst.', 'error');
+    } else if (error instanceof RootError) {
+      say(`${error.message}.`, 'error');
+    } else {
+      say(`Could not check: ${error.message}`, 'error');
+    }
   } finally {
     button.disabled = false;
   }
@@ -178,9 +203,9 @@ $('copy').addEventListener('click', async () => {
   if (!last) return;
   try {
     await navigator.clipboard.writeText(textReport(last.result, last.names));
-    say('Report copied.');
+    say('Report copied.', 'ok');
   } catch {
-    say('Your browser did not allow copying.');
+    say('Your browser did not allow copying.', 'error');
   }
 });
 
@@ -194,4 +219,4 @@ $('download').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 });
 
-loadTrust().then(describeTrust, () => say('The trust data could not be loaded; reload the page to try again.'));
+loadTrust().then(describeTrust, () => say('The trust data could not be loaded; reload the page to try again.', 'error'));

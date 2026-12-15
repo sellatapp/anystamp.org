@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://mempool.space https://blockstream.info; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>anystamp — check a time proof against your file</title>
+  <meta name="description" content="Verify RFC 3161 time-stamps and OpenTimestamps proofs in your browser. Your file never leaves your device. Open source, MIT.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header class="site">
+    <a class="brand" href="./" aria-label="anystamp, home">
+      <img src="favicon.svg" alt="" width="28" height="28">
+      <span>anystamp</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#what">What it shows</a>
+      <a href="#trust">What you trust</a>
+      <a href="#cli">Command line</a>
+      <a href="https://github.com/sellatapp/anystamp">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="intro">
+      <h1>Check a time proof against your file.</h1>
+      <p class="lede">anystamp verifies RFC 3161 time-stamps from any issuer and OpenTimestamps proofs. It runs in your browser: your file never leaves your device.</p>
+    </section>
+
+    <form id="verifier" class="card" novalidate>
+      <div class="pickers">
+        <label class="drop" id="file-drop">
+          <span class="step">1</span>
+          <span class="drop-title">Your file</span>
+          <span class="drop-hint">Any file. It is read on this device, never uploaded.</span>
+          <span class="chosen" id="file-chosen">Choose or drop a file</span>
+          <input type="file" id="file" class="sr-only">
+        </label>
+        <label class="drop" id="proof-drop">
+          <span class="step">2</span>
+          <span class="drop-title">Its proof</span>
+          <span class="drop-hint">An RFC 3161 time-stamp (.tsr, .tst) or an OpenTimestamps proof (.ots).</span>
+          <span class="chosen" id="proof-chosen">Choose or drop the proof</span>
+          <input type="file" id="proof" class="sr-only">
+        </label>
+      </div>
+
+      <details class="options">
+        <summary>Options</summary>
+        <div class="option">
+          <label for="roots">Trust another root certificate</label>
+          <input type="file" id="roots" multiple accept=".pem,.crt,.cer,.der">
+          <p class="hint">For a time-stamp issuer whose root is not among the ones this page carries. PEM or DER. It stays on this device.</p>
+        </div>
+        <div class="option check">
+          <input type="checkbox" id="network" checked>
+          <label for="network">Read Bitcoin block headers from mempool.space and blockstream.info</label>
+          <p class="hint">Needed for OpenTimestamps proofs. Your browser asks both services for a block by its number; they see that number and your IP address, never your file or its hash. RFC 3161 time-stamps never use the network.</p>
+        </div>
+      </details>
+
+      <div class="submit">
+        <button type="submit" id="check">Check</button>
+        <p id="status" role="status"></p>
+      </div>
+    </form>
+
+    <section id="result" class="result" hidden aria-labelledby="verdict-title">
+      <div class="verdict" id="verdict">
+        <p class="verdict-title" id="verdict-title"></p>
+        <p class="verdict-text" id="verdict-text"></p>
+      </div>
+      <ol class="checks" id="checks"></ol>
+      <p class="limit" id="limit"></p>
+      <div class="actions">
+        <button type="button" class="secondary" id="copy">Copy report</button>
+        <button type="button" class="secondary" id="download">Download JSON</button>
+      </div>
+    </section>
+
+    <section id="what">
+      <h2>What a proof shows</h2>
+      <p>A verified proof shows that <strong>these exact bytes existed no later than a given time</strong>. Change one byte and the check fails. It does not show who made the file, who owns it, or that its content is true.</p>
+      <dl class="facts">
+        <dt>RFC 3161 time-stamps</dt>
+        <dd>Signed by an issuer, a time-stamping authority. anystamp checks that the token's hash equals your file's, that the signature verifies, that the signer is a time-stamping certificate valid at the stated time, and that a path of verified signatures leads to a root you trust. The time is the issuer's statement, signed.</dd>
+        <dt>OpenTimestamps proofs</dt>
+        <dd>Anchored in Bitcoin; nobody signs them. anystamp replays the proof from your file's hash to the Merkle root of the block it names, and checks that block's header: the same from two sources, with the work and a time that fit its height. A block's time may be off by up to about two hours.</dd>
+        <dt>Not checked</dt>
+        <dd>Revocation of certificates, full RFC 5280 path validation, the chain of blocks built on top of a Bitcoin block, RSA-PSS and Ed25519 signatures, and time-stamps inside PDFs or signatures. Every report says what was not checked; nothing unchecked is reported as verified. The <a href="https://github.com/sellatapp/anystamp#what-it-does-not-check">full list</a> is in the README.</dd>
+      </dl>
+    </section>
+
+    <section id="trust">
+      <h2>What you are trusting</h2>
+      <p>No proof is verified without trusting something. anystamp does not remove that trust; it names it in every report.</p>
+      <dl class="facts">
+        <dt>Time-stamp issuers</dt>
+        <dd>A time-stamp is trusted when its chain ends in a root you trust. This page carries <span id="roots-info">the Mozilla root store, as Node.js ships it</span>. That store is made for websites; add an issuer's root under "Options" to trust it.</dd>
+        <dt>EU trusted lists</dt>
+        <dd>The report says whether an issuer appears in the EU trusted lists as a qualified time-stamping service, from <span id="eu-info">a dated snapshot</span>. It is information, never a legal assessment, and it never changes the verdict.</dd>
+        <dt>Bitcoin</dt>
+        <dd>Block headers come from mempool.space and blockstream.info, and both must agree. Turn them off under "Options" and an OpenTimestamps proof stays unverified, never passes.</dd>
+        <dt>This page</dt>
+        <dd id="build-info">This page runs anystamp's code from npm, unchanged.</dd>
+      </dl>
+    </section>
+
+    <section id="cli">
+      <h2>On the command line</h2>
+      <p>The same checks, for any file size and for scripts. Node.js 22 or later; no dependencies.</p>
+      <pre><code>npx anystamp contract.pdf contract.pdf.tsr</code></pre>
+      <p>Exit code 0 only when a date is proven; <code>--json</code> prints a document for machines. Options and exit codes are in the <a href="https://github.com/sellatapp/anystamp#usage">README</a>.</p>
+    </section>
+  </main>
+
+  <footer class="site">
+    <p>anystamp is open source under the MIT licence: <a href="https://github.com/sellatapp/anystamp">code</a>, <a href="https://www.npmjs.com/package/anystamp">npm</a>, <a href="https://github.com/sellatapp/anystamp.org">this website</a>.</p>
+    <p>Website by <a href="https://sellat.app/en/research">Sellat Research</a>. No cookies, no analytics.</p>
+  </footer>
+</body>
+</html>

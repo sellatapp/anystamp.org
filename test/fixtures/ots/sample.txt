@@ -1,0 +1,1 @@
+anystamp test fixture for OpenTimestamps: these exact bytes.

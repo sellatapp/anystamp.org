@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>.mark { stroke: #2346c8; } @media (prefers-color-scheme: dark) { .mark { stroke: #8ea6ff; } }</style>
+  <circle class="mark" cx="16" cy="16" r="13" fill="none" stroke-width="3" stroke-dasharray="70 12" transform="rotate(-60 16 16)"/>
+  <path class="mark" d="M10.5 16.5l3.8 3.8 7.4-8" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
